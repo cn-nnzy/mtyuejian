@@ -168,7 +168,15 @@ pub fn read_cyclonedx(
   input : String,
   origin~ : String = "memory",
 ) -> BomImport raise InputError {
-  let fields = object(read_value(input), "")
+  import_cyclonedx(object(read_value(input), ""), input, origin)
+}
+
+///|
+fn import_cyclonedx(
+  fields : Map[String, Value],
+  input : String,
+  origin : String,
+) -> BomImport raise InputError {
   if text(required(fields, "bomFormat", ""), "/bomFormat") != "CycloneDX" {
     reject("unsupported-bom", "/bomFormat", "Expected CycloneDX")
   }

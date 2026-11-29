@@ -20,7 +20,15 @@ pub fn read_spdx(
   input : String,
   origin~ : String = "memory",
 ) -> BomImport raise InputError {
-  let fields = object(read_value(input), "")
+  import_spdx(object(read_value(input), ""), input, origin)
+}
+
+///|
+fn import_spdx(
+  fields : Map[String, Value],
+  input : String,
+  origin : String,
+) -> BomImport raise InputError {
   if string_field(fields, "spdxVersion", "") != "SPDX-2.3" {
     reject("unsupported-spdx-version", "/spdxVersion", "Expected SPDX-2.3 JSON")
   }
@@ -154,13 +162,13 @@ pub fn read_bom(
 ) -> BomImport raise InputError {
   let fields = object(read_value(input), "")
   match (fields.contains("bomFormat"), fields.contains("spdxVersion")) {
-    (true, false) => read_cyclonedx(input, origin~)
-    (false, true) => read_spdx(input, origin~)
-    _ => {
-      reject(
-        "ambiguous-bom-format", "", "Provide exactly one CycloneDX bomFormat or SPDX spdxVersion header",
+    (true, false) => import_cyclonedx(fields, input, origin)
+    (false, true) => import_spdx(fields, input, origin)
+    _ =>
+      raise Invalid(
+        code="ambiguous-bom-format",
+        path="",
+        message="Provide exactly one CycloneDX bomFormat or SPDX spdxVersion header",
       )
-      read_spdx(input, origin~)
-    }
   }
 }
