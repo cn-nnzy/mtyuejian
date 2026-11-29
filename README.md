@@ -2,7 +2,7 @@
 
 面向 MoonBit 工具开发者的离线 OSV 版本影响判定库。输入已安装的包清单和指定的漏洞公告，输出逐项判定、原始字段位置和 CI 退出码。
 
-目前为 **0.1.0 源码初版**，尚未发布到 Mooncakes。核心能力、命令和边界均在本仓库内实现；[初版验收](docs/initial-version.md)列出已有能力、限制和复验命令，后续计划见[路线](docs/roadmap.md)。
+当前版本为 **0.1.0**。[初版验收](docs/initial-version.md)列出已有能力、限制和复验命令，后续计划见[路线](docs/roadmap.md)。
 
 [发布与采用约定](docs/release.md)提供冻结的公开 API、只读发布候选检查，以及分别验证源码归档和真实注册表依赖的独立消费脚本。
 
@@ -31,7 +31,13 @@ moon run lib/cli -- check samples/fixed.json samples/RUSTSEC-2020-0071.json
 
 ## 作为库采用
 
-公开包为 `cn-nnzy/mtyuejian`。本仓库提供[独立消费模块](examples/consumer)，通过 `moon.work` 解析本地源码依赖：
+公开包为 `cn-nnzy/mtyuejian`。从 Mooncakes 在下游模块中安装指定版本：
+
+```sh
+moon add cn-nnzy/mtyuejian@0.1.0
+```
+
+本仓库也提供[独立消费模块](examples/consumer)，通过 `moon.work` 解析本地源码依赖：
 
 ```sh
 moon -C examples/consumer run . --target wasm --deny-warn

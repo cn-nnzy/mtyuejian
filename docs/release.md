@@ -1,9 +1,8 @@
 # Release and adoption contract for 0.1.0
 
-0.1.0 is currently a source/release candidate. Preparation does not publish a
-Mooncakes module. GitHub push authorization and registry credentials are distinct.
-Publication is deferred while the [maturity gates](maturity.md) are evaluated;
-candidate verification does not authorize upload.
+This document records the 0.1.0 source and registry verification workflow.
+Check the registry for the availability of the exact module version. The
+[maturity gates](maturity.md) record the evidence gathered for the candidate.
 
 ## Candidate corrections, 2026-11-27
 

@@ -1,8 +1,7 @@
 # Maturity gates
 
-Mooncakes publication is deferred. A prepared archive is a test artifact;
-publication is a separate decision after the existing workflows are dependable.
-Adding commands, ecosystems or commits alone does not establish maturity.
+The checks below record the readiness evidence for the 0.1.0 source candidate.
+The [release workflow](release.md) covers publication and registry verification.
 
 ## Required regression gates
 
