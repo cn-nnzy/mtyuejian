@@ -203,17 +203,17 @@ async fn main {
     revision[:12].to_owned() +
     extension
   let archive = distribution + "/" + name
+  // Python's ZIP CLI uses each argument's basename as its archive root.
+  // Give it the staged samples directory to preserve sample-relative paths.
+  let members = [
+    "manifest.json", executable, "QUICKSTART.md", "LICENSE", "THIRD_PARTY.md", "samples",
+  ]
   if windows {
-    invoke(
-      "python",
-      ["-m", "zipfile", "-c", archive, "manifest.json"] + files,
-      cwd=stage,
-    )
+    invoke("python", ["-m", "zipfile", "-c", archive] + members, cwd=stage)
     |> ignore
     invoke("python", ["-m", "zipfile", "-e", archive, extracted]) |> ignore
   } else {
-    invoke("tar", ["-czf", archive, "-C", stage, "manifest.json"] + files)
-    |> ignore
+    invoke("tar", ["-czf", archive, "-C", stage] + members) |> ignore
     invoke("tar", ["-xzf", archive, "-C", extracted]) |> ignore
   }
   assert_eq(@fs.read_file(extracted + "/manifest.json").json(), manifest)
