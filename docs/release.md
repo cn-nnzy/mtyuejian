@@ -1,8 +1,14 @@
 # Release and adoption contract for 0.1.0
 
 This document records the 0.1.0 source and registry verification workflow.
-Check the registry for the availability of the exact module version. The
-[maturity gates](maturity.md) record the evidence gathered for the candidate.
+The [maturity gates](maturity.md) record the evidence gathered for the candidate.
+
+The public [Mooncakes release](https://mooncakes.io/docs/cn-nnzy/mtyuejian@0.1.0)
+was published on 2026-11-29 from commit
+`e180aebe1468cef5b81b3e575878734c1d2c75aa`. The registry checksum
+`f3bd8de2dcaf438133e0f31e2b3b0820b588c8b579a6516d5ada4733ea7a5254`
+matches the checked source archive. A fresh registry consumer passed strict
+compilation and ran on Wasm, Wasm-GC and JavaScript.
 
 ## Candidate corrections, 2026-11-27
 

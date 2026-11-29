@@ -2,7 +2,7 @@
 
 面向 MoonBit 工具开发者的离线 OSV 版本影响判定库。输入已安装的包清单和指定的漏洞公告，输出逐项判定、原始字段位置和 CI 退出码。
 
-当前版本为 **0.1.0**。[初版验收](docs/initial-version.md)列出已有能力、限制和复验命令，后续计划见[路线](docs/roadmap.md)。
+当前版本为 **0.1.0**，已发布到 [Mooncakes](https://mooncakes.io/docs/cn-nnzy/mtyuejian@0.1.0)。[初版验收](docs/initial-version.md)列出已有能力、限制和复验命令，后续计划见[路线](docs/roadmap.md)。
 
 [发布与采用约定](docs/release.md)提供冻结的公开 API、只读发布候选检查，以及分别验证源码归档和真实注册表依赖的独立消费脚本。
 

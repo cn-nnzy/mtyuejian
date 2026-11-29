@@ -3,6 +3,7 @@ import {
   "moonbitlang/async/fs",
   "moonbitlang/async/shell",
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
 }
 ----
 
@@ -59,13 +60,25 @@ async fn main {
   let consumer = dir + "/consumer"
   command(["-C", consumer, "update"]) |> ignore
   let tree = command(["-C", consumer, "tree"])
+  @fs.write_file(dir + "/dependency-tree.txt", tree)
+  // Resolving the graph does not extract registry sources. Check first so the
+  // installed interface exists when we compare it with the public baseline.
+  command(["-C", consumer, "check", "--target", "all", "--deny-warn"]) |> ignore
   if !archive_mode {
     assert_true(!@fs.exists(consumer + "/moon.work"))
-    assert_true(tree.contains("cn-nnzy/mtyuejian@0.1.0"))
-    for line in tree.split("\n") {
-      if line.contains("cn-nnzy/mtyuejian@0.1.0") {
-        assert_true(!line.contains("(local"))
-      }
+    let graph = @json.parse(command(["-C", consumer, "tree", "--json"]))
+    guard graph is { "status": "success", "modules": Array(modules), .. } &&
+      modules.any(entry => {
+        entry
+        is {
+          "name": "cn-nnzy/mtyuejian",
+          "version": "0.1.0",
+          "source": { "kind": "registry", .. },
+          "workspace_member": false,
+          ..
+        }
+      }) else {
+      fail("Expected cn-nnzy/mtyuejian@0.1.0 from the registry")
     }
     let installed = consumer +
       "/.mooncakes/cn-nnzy/mtyuejian/lib/pkg.generated.mbti"
@@ -74,8 +87,6 @@ async fn main {
       @fs.read_file("release/api-0.1.0.mbti").text(),
     )
   }
-  @fs.write_file(dir + "/dependency-tree.txt", tree)
-  command(["-C", consumer, "check", "--target", "all", "--deny-warn"]) |> ignore
   for target in ["wasm", "wasm-gc", "js"] {
     command(["-C", consumer, "run", ".", "--target", target, "--deny-warn"])
     |> ignore

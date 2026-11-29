@@ -55,7 +55,7 @@ include both input sources and replay the resulting comparisons.
 
 First satisfy the [maturity gates](maturity.md): fix reproducible defects,
 validate downstream workflows and measure capacity before broadening scope.
-Mooncakes publication remains deferred.
+Version 0.1.0 is available on [Mooncakes](https://mooncakes.io/docs/cn-nnzy/mtyuejian@0.1.0).
 
 1. Validate additional producers and hosted report consumers against the pinned
    complete-project workflow before broadening compatibility claims.
