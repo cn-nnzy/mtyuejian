@@ -17,6 +17,7 @@ Adding commands, ecosystems or commits alone does not establish maturity.
 | Runtime and memory | Run the release-Wasm benchmark on real and boundary-sized BOMs. Record stage timings and peak process RSS against documented CI limits. |
 | Generated properties | Use fixed seeds for malformed JSON, interval boundaries and mixed BOMs. Check recovery, source retention, deterministic output and pinned receipt replay across the library backends. |
 | Downstream use | Extract a fresh source archive and run the separate consumer on three portable backends. Keep registry consumption explicitly unverified until an approved publication is available. |
+| Native CLI delivery | Build and re-extract each OS archive. Run the packaged executable against all four exit codes, scope comparison, receipt verification and wrong-pin rejection. |
 
 The [CI workflow](../.github/workflows/check.yml) executes these checks; inspect
 the run for the exact source commit. The [real-project workflow](real-projects.md)

@@ -42,7 +42,7 @@ jobs:
       - name: Format
         run: moon fmt --check
       - name: Workflow scripts format
-        run: moon fmt --check scripts/demo.mbtx scripts/e2e.mbtx scripts/package_smoke.mbtx scripts/syft_interop.mbtx scripts/real_projects.mbtx scripts/trivy_interop.mbtx scripts/crates_oracle.mbtx scripts/registry_smoke.mbtx scripts/release_check.mbtx scripts/performance.mbtx
+        run: moon fmt --check scripts/demo.mbtx scripts/e2e.mbtx scripts/package_smoke.mbtx scripts/syft_interop.mbtx scripts/real_projects.mbtx scripts/trivy_interop.mbtx scripts/crates_oracle.mbtx scripts/registry_smoke.mbtx scripts/release_check.mbtx scripts/performance.mbtx scripts/cli_candidate.mbtx
       - name: Benchmark package format
         run: moon -C examples/benchmark fmt --check
       - name: Interfaces
@@ -118,3 +118,11 @@ jobs:
         run: moon run scripts/review_render.mbtx
       - name: Downstream consumer
         run: moon -C examples/consumer run . --target wasm --deny-warn
+      - name: Package and verify the native CLI candidate
+        run: moon run scripts/cli_candidate.mbtx ${{ runner.os }} ${{ runner.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-candidate-${{ runner.os }}-${{ runner.arch }}
+          retention-days: 14
+          if-no-files-found: error
+          path: _build/yuejian-cli-candidate-*/distribution/*

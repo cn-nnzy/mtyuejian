@@ -1,0 +1,229 @@
+----
+import {
+  "moonbitlang/async@0.22.10/fs",
+  "moonbitlang/async@0.22.10/shell",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.7/crypto",
+}
+----
+
+///|
+async fn invoke(
+  program : String,
+  args : Array[String],
+  cwd~ : String = ".",
+  expected~ : Int32 = 0,
+) -> @shell.Output {
+  let result = @shell.Cmd(program, args, cwd~).output(timeout_ms=180000)
+  guard result.exit_code() == expected else {
+    fail(
+      "\{program} \{Repr(args)} exited \{result.exit_code()}, expected \{expected}: \{result.stderr()}",
+    )
+  }
+  result
+}
+
+///|
+async fn file_sha256(path : String) -> String {
+  let data = @fs.read_file(path).binary()
+  @hex.encode(Bytes::from_array(@crypto.sha256(data)[:])[:])
+}
+
+///|
+async fn build_cli() -> String {
+  let result = invoke("moon", [
+    "build", "lib/cli", "--target", "native", "--release", "--deny-warn", "--output-json",
+  ])
+  let artifacts = []
+  for line in result.stdout().split("\n") {
+    if line.has_prefix("{") &&
+      @json.parse(line)
+      is {
+        "$message_type": "artifact",
+        "package": "cn-nnzy/mtyuejian/cli",
+        "target_backend": "native",
+        "path": String(path),
+        ..
+      } {
+      artifacts.push(path)
+    }
+  }
+  guard artifacts is [path] else { fail("Expected one native CLI artifact") }
+  path
+}
+
+///|
+async fn smoke(executable : String, cwd : String) -> Unit {
+  let program = cwd + "/" + executable
+  let help = invoke(program, ["help"], cwd~)
+  assert_true(help.stdout().contains("compare-bom-scope"))
+  assert_true(help.stderr().is_empty())
+  let advisory = "samples/RUSTSEC-2020-0071.json"
+  for
+    (sample, gate) in [
+      ("samples/cargo.cdx.json", 1),
+      ("samples/cargo-fixed.cdx.json", 0),
+      ("samples/cargo-partial.cdx.json", 3),
+    ] {
+    let checked = invoke(
+      program,
+      ["check-bom", sample, advisory],
+      cwd~,
+      expected=gate,
+    )
+    guard @json.parse(checked.stdout())
+      is { "exit_code": Number(actual, ..), .. } &&
+      actual == gate.to_double() else {
+      fail("Packaged CLI returned an inconsistent assessment")
+    }
+    assert_true(checked.stderr().is_empty())
+  }
+  let invalid = invoke(
+    program,
+    ["check-bom", "samples/missing.json", advisory],
+    cwd~,
+    expected=2,
+  )
+  assert_true(invalid.stdout().is_empty())
+  guard @json.parse(invalid.stderr()) is { "code": "cannot-open", .. } else {
+    fail("Packaged CLI did not produce a structured error")
+  }
+  let scope = invoke(
+    program,
+    ["compare-bom-scope", "samples/cargo.cdx.json", "samples/cargo.spdx.json"],
+    cwd~,
+  )
+  guard @json.parse(scope.stdout())
+    is { "counts": { "shared_instances": 1, .. }, "exit_code": 0, .. } else {
+    fail("Packaged CLI did not compare the sample scopes")
+  }
+  let receipt = invoke(
+    program,
+    ["capture-bom", "samples/cargo-partial.cdx.json", advisory],
+    cwd~,
+  ).stdout()
+  guard @json.parse(receipt)
+    is { "sha256": String(pin), "report": String(report), .. } else {
+    fail("Packaged CLI produced an invalid receipt")
+  }
+  @fs.write_file(cwd + "/receipt.json", receipt)
+  let verified = invoke(
+    program,
+    ["verify-bom", "--expected-sha256", pin, "receipt.json"],
+    cwd~,
+    expected=3,
+  )
+  assert_eq(@json.parse(verified.stdout()), @json.parse(report))
+  let rejected = invoke(
+    program,
+    ["verify-bom", "--expected-sha256", "0".repeat(64), "receipt.json"],
+    cwd~,
+    expected=2,
+  )
+  guard rejected.stdout().is_empty() &&
+    @json.parse(rejected.stderr()) is { "code": "delivery-pin-mismatch", .. } else {
+    fail("Packaged CLI accepted an incorrect receipt pin")
+  }
+  let recovered = invoke(
+    program,
+    ["verify-bom", "receipt.json"],
+    cwd~,
+    expected=3,
+  )
+  assert_eq(recovered.stdout(), verified.stdout())
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, host, arch] &&
+    ["Linux", "macOS", "Windows"].contains(host) &&
+    ["X64", "ARM64"].contains(arch) else {
+    fail(
+      "Usage: moon run scripts/cli_candidate.mbtx Linux|macOS|Windows X64|ARM64",
+    )
+  }
+  let status = invoke("git", ["status", "--porcelain=v1"]).stdout()
+  guard status.is_empty() else {
+    fail("Commit the source changes before packaging the native candidate")
+  }
+  let platform = host.to_lower() + "-" + arch.to_lower()
+  let windows = host == "Windows"
+  let executable = if windows { "yuejian.exe" } else { "yuejian" }
+  let extension = if windows { ".zip" } else { ".tar.gz" }
+  let base = "_build/yuejian-cli-candidate-" +
+    platform +
+    "-" +
+    @env.now().to_string()
+  @fs.mkdir(base)
+  let root = @fs.realpath(base)
+  let stage = root + "/stage"
+  let extracted = root + "/extracted"
+  let distribution = root + "/distribution"
+  for path in [stage, stage + "/samples", extracted, distribution] {
+    @fs.mkdir(path)
+  }
+  let native = build_cli()
+  @fs.write_file(stage + "/" + executable, @fs.read_file(native))
+  if !windows {
+    invoke("chmod", ["+x", stage + "/" + executable]) |> ignore
+  }
+  @fs.write_file(
+    stage + "/QUICKSTART.md",
+    @fs.read_file("docs/cli-candidate.md"),
+  )
+  let inherited = [
+    "LICENSE", "THIRD_PARTY.md", "samples/SOURCES.md", "samples/cargo.cdx.json",
+    "samples/cargo-fixed.cdx.json", "samples/cargo-partial.cdx.json", "samples/cargo.spdx.json",
+    "samples/RUSTSEC-2020-0071.json",
+  ]
+  for file in inherited {
+    @fs.write_file(stage + "/" + file, @fs.read_file(file))
+  }
+  let revision = invoke("git", ["rev-parse", "HEAD"]).stdout().trim().to_owned()
+  let toolchain = invoke("moon", ["version"]).stdout().trim().to_owned()
+  let files = [executable, "QUICKSTART.md"] + inherited
+  let checksums : Map[String, String] = Map([])
+  for file in files {
+    checksums[file] = file_sha256(stage + "/" + file)
+  }
+  let manifest : Json = {
+    "schema_version": 1,
+    "version": "0.1.0",
+    "platform": Json(platform),
+    "source_commit": Json(revision),
+    "toolchain": Json(toolchain),
+    "files": Json(checksums),
+  }
+  @fs.write_file(stage + "/manifest.json", manifest)
+  let name = "yuejian-0.1.0-" +
+    platform +
+    "-" +
+    revision[:12].to_owned() +
+    extension
+  let archive = distribution + "/" + name
+  if windows {
+    invoke(
+      "python",
+      ["-m", "zipfile", "-c", archive, "manifest.json"] + files,
+      cwd=stage,
+    )
+    |> ignore
+    invoke("python", ["-m", "zipfile", "-e", archive, extracted]) |> ignore
+  } else {
+    invoke("tar", ["-czf", archive, "-C", stage, "manifest.json"] + files)
+    |> ignore
+    invoke("tar", ["-xzf", archive, "-C", extracted]) |> ignore
+  }
+  assert_eq(@fs.read_file(extracted + "/manifest.json").json(), manifest)
+  for file in files {
+    assert_eq(file_sha256(extracted + "/" + file), checksums[file])
+  }
+  smoke(executable, extracted)
+  @fs.write_file(
+    distribution + "/SHA256SUMS",
+    file_sha256(archive) + "  " + name + "\n",
+  )
+  println("Native candidate package verified: " + archive)
+}
